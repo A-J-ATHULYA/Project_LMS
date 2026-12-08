@@ -35,3 +35,18 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
 
         return user
+
+
+class StudentProfileSerializer(serializers.ModelSerializer):
+
+    email = serializers.EmailField(source='user.email', read_only=True)
+
+    class Meta:
+        model = StudentProfile
+        fields = [
+            'email',
+            'phone_number',
+            'is_verified',
+            'student_class'
+        ]
+        read_only_fields = ['email', 'phone_number', 'is_verified']
