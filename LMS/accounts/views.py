@@ -4,12 +4,11 @@ import random
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-
-from .serializers import RegisterSerializer
+from .serializers import RegisterSerializer, StudentProfileSerializer
 from .models import OTPVerification,StudentProfile
 from django.contrib.auth.models import User
 from rest_framework_simplejwt.tokens import AccessToken
-
+from rest_framework.permissions import IsAuthenticated
 
 def generate_otp(user):
     OTPVerification.objects.filter(
@@ -127,3 +126,56 @@ class LoginView(APIView):
             "token": str(token)
         }, status=status.HTTP_200_OK)
 
+
+
+class StudentProfileView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profile = StudentProfile.objects.get(user=request.user)
+
+        serializer = StudentProfileSerializer(profile)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    
+class SelectClassView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        student_class = request.data.get('student_class')
+
+        if not student_class:
+            return Response(
+                {"message": "Please select a class"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            student_class = int(student_class)
+        except (ValueError, TypeError):
+            return Response(
+                {"message": "Class must be a number"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if student_class < 1 or student_class > 12:
+            return Response(
+                {"message": "Select a class between 1 and 12"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        profile = StudentProfile.objects.get(user=request.user)
+        profile.student_class = student_class
+        profile.save()
+
+        return Response(
+            {
+                "message": "Class selected successfully",
+                "student_class": profile.student_class
+            },
+            status=status.HTTP_200_OK
+        )
